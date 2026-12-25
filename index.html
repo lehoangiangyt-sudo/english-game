@@ -7,7 +7,7 @@
 canvas{display:block;touch-action:none}
 button,input,select{font:inherit;border-radius:14px;border:3px solid #24405a;background:#fff;color:#24405a;padding:8px 14px}
 button{cursor:pointer;box-shadow:0 3px 0 #24405a}
-#top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;gap:8px;padding:8px}
+#top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;padding:8px}
 #top button,#top b{font-size:14px;padding:6px 8px;white-space:nowrap}#top b{background:#ffd54a;border-radius:14px;padding:10px 14px;margin-right:auto}
 #box{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:720px;margin:auto;background:#fffdf4;border:4px solid #24405a;border-radius:24px;padding:12px}
 #say{font-size:19px;margin-bottom:4px}#box button{padding:6px 10px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
@@ -15,6 +15,7 @@ button{cursor:pointer;box-shadow:0 3px 0 #24405a}
 #hint{position:fixed;font-size:56px;background:#fff;border:4px solid #24405a;border-radius:50%;padding:6px 14px;transform:translate(-50%,-100%);display:none;pointer-events:none}
 #panel{position:fixed;inset:5%;overflow:auto;background:#fffdf4;border:4px solid #24405a;border-radius:24px;padding:16px;display:none;z-index:2}
 .w{display:inline-block;margin:3px;padding:4px 8px;border-radius:10px;background:#e8f3f8}.w.ok{background:#c9f0c0}.w.hard{background:#ffd9cc}
+#top{gap:6px}#top b{flex:1 0 100%}#top button{flex:1;min-width:0;white-space:normal}#warn{top:130px!important}
 </style></head><body>
 <div id="top"><b id="xp"></b><button id="bSound">🔈 Thử tiếng</button><button id="bList">Nhiệm vụ</button><button id="bPar">Phụ huynh</button></div>
 <div id="hint"></div><div id="warn" style="display:none;position:fixed;top:100px;left:8px;right:8px;background:#ffd9cc;border-radius:14px;padding:10px;z-index:3"></div>
@@ -57,8 +58,10 @@ const M=[
 // Progress (this device only; no audio is saved)
 let P={xp:0,done:[],w:{},said:[],sec:0,lv:1};
 try{Object.assign(P,JSON.parse(localStorage.eaw||'{}'))}catch(e){}
-const save=()=>{try{localStorage.eaw=JSON.stringify(P)}catch(e){}};
-const hud=()=>$('xp').textContent=`⭐ ${P.xp} XP  Lv ${1+(P.xp/100|0)}  🏅${P.done.length}/20`;
+let who='';const BLANK=JSON.stringify(P);
+const get=k=>{try{return JSON.parse(localStorage[k])}catch(e){return null}},put=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}};
+const save=()=>put(who?'eaw:'+who:'eaw',P);
+const hud=()=>$('xp').textContent=`${who?who+' ':''}⭐ ${P.xp} XP  Lv ${1+(P.xp/100|0)}  🏅${P.done.length}/20`;
 function mark(text,ok){for(const w in W)if(new RegExp('\\b'+w+'(es|s)?\\b','i').test(text)){const r=P.w[w]||={ok:0,bad:0,box:0,due:0};ok?(r.ok++,r.box=Math.min(r.box+1,4)):(r.bad++,r.box=0);r.due=P.done.length+2**r.box}save()}
 
 // 3D world
@@ -103,8 +106,8 @@ function mom_(t,praise){last=t;const all=(praise?praise+' ':'')+t;$('say').textC
 let mi=-1,si=0,step=null,held=0,carry=0,tries=0,recast=false,review=null;
 const hint=h=>{$('hint').textContent=h||'';$('hint').style.display=h?'block':'none'};
 function choices(){$('ch').innerHTML='';if(!step||!step.m)return;const a=[[step.h,step.m],['👋','Goodbye.'],['🐶','It is a dog.']].sort(()=>Math.random()-.5);for(const[e,t]of a){const b=document.createElement('button');b.textContent=e+' '+t;b.onclick=()=>answer(t,true);$('ch').append(b)}}
-function ask(praise){tries=held=carry=0;recast=false;hint();$('ch').innerHTML='';mom_(step.q,praise)}
-function start(i){mi=i;si=0;review=null;step=M[i].s[0];$('go').style.display='none';ask(`${M[i].t}!`)}
+function ask(praise){P.cur=review?null:{mi,si};save();tries=held=carry=0;recast=false;hint();$('ch').innerHTML='';mom_(step.q,praise)}
+function start(i){mi=i;si=0;review=null;step=M[i].s[0];$('go').style.display='none';ask(`${who?who+', ':''}${M[i].t}!`)}
 function next(praise){P.xp+=10;
  if(review){review=null;return finish(praise)}
  if(++si<M[mi].s.length){step=M[mi].s[si];ask(praise)}else{
@@ -114,7 +117,7 @@ function next(praise){P.xp+=10;
   const fresh=Object.keys(W).filter(w=>!P.w[w]),w=due[0]||fresh[Math.random()*fresh.length|0];
   if(w){review=w;step={q:'One more! What is this?',k:w,m:`It is ${/^[aeiou]/.test(w)?'an':'a'} ${w}.`,h:W[w]};if(/^(water|milk|rice|bread|meat|soup|juice|corn|grass|rain|red|yellow|green|blue|one|two|three|hello|goodbye|yes|no|please|thanks|pants|grapes)$/.test(w))step.m=`This is ${w}.`;ask(praise);hint(step.h)}else finish(praise)}
  hud();save()}
-function finish(praise){step=null;hint();$('ch').innerHTML='';mom_('You did it! You are a great helper. 🎉',praise);$('go').style.display='';$('go').textContent='▶ Next';hud();save()}
+function finish(praise){P.cur=null;step=null;hint();$('ch').innerHTML='';mom_('You did it! You are a great helper. 🎉',praise);$('go').style.display='';$('go').textContent='▶ Next';hud();save()}
 const norm=t=>t.toLowerCase().replace(/i'm/g,'i am').replace(/it's/g,'it is').replace(/[^a-z0-9 ]/g,' ').trim();
 function help(){if(!step)return;if($('ch').children.length){$('ch').innerHTML='';if(!review)hint();return}hint(step.h);if(step.item){mom_(`Look for the picture. Tap the ${step.item}, then bring it to me.`);$('ch').innerHTML='';const n=step.item;held==step.n?walkBtn('👩 Give to Mom',mom.position,give):walkBtn('👣 '+W[n],sprites.find(o=>o.name==n).position,()=>tap(n))}else{choices();speak('You can say: '+step.m)}}
 let busy=false,chat=[];
@@ -193,11 +196,25 @@ const send=()=>{answer($('type').value);$('type').value=''};$('type').onkeydown=
 $('send').onclick=send;$('go').onclick=()=>{if($('type').value)return send();const i=M.findIndex((m,i)=>!P.done.includes(i));start(i<0?(mi+1)%20:i)};
 $('bSound').onclick=testSound;$('again').onclick=()=>speak(last);$('help').onclick=help;
 function panel(html){$('panel').innerHTML='<button onclick="panel()">✖ Đóng</button>'+(html||'');$('panel').style.display=html?'block':'none'}
-$('bList').onclick=()=>{panel('<h2>20 nhiệm vụ</h2><div class="row">'+M.map((m,i)=>`<button onclick="panel();start(${i})">${P.done.includes(i)?'✅':'⭐'} ${m.t}</button>`).join('')+'</div>')};
+$('bList').onclick=()=>{panel('<h2>20 nhiệm vụ</h2><div class="row">'+M.map((m,i)=>`<button onclick="panel();start(${i})">${P.done.includes(i)?'✅':'⭐'} ${m.t}</button>`).join('')+'</div><p><button onclick="askReset()">🔄 Chơi lại từ đầu</button> <button onclick="location.reload()">👤 Đổi bé</button></p>')};
+function askReset(){panel('<h2>Chơi lại từ đầu?</h2><p>XP, huy hiệu, nhiệm vụ và từ đã học sẽ bị xóa.</p><button onclick="reset()">🔄 Xóa và chơi lại</button>')}
+function reset(){Object.assign(P,{xp:0,done:[],w:{},said:[],cur:null});save();location.reload()}
 $('bPar').onclick=()=>{const a=Object.keys(P.w);panel(`<h2>Góc phụ huynh</h2><p>Thời gian học: ${P.sec/60|0} phút. Đã gặp ${a.length}/100 từ.</p>
 <p>Cấp độ <select onchange="P.lv=+this.value;save()">${['1: chỉ cần từ khóa','2: khuyến khích nói cả câu'].map((n,i)=>`<option value="${i+1}" ${P.lv==i+1?'selected':''}>${n}</option>`).join('')}</select></p>
 <h3>Từ vựng (xanh: dùng tốt, cam: cần ôn)</h3>${Object.keys(W).map(w=>{const r=P.w[w];return`<span class="w ${!r?'':r.bad>=r.ok?'hard':r.ok>2?'ok':''}">${W[w]} ${w}</span>`}).join('')}
 <h3>Câu bé đã trả lời</h3>${P.said.map(s=>`<span class="w">${s.replace(/</g,'&lt;')}</span>`).join('')||'Chưa có.'}`)};
 if(window.self!==window.top)warn('Bạn đang xem thử trong khung chat: micro và AI không chạy ở đây. Hãy tải file về và chạy server.py. Vẫn chơi được bằng cách chạm câu trả lời.');
+function enter(name,again){const old=get('eaw:'+name),names=get('eawNames')||[];
+ who=name;P=Object.assign(JSON.parse(BLANK),old||(names.length?{}:get('eaw')||{}));
+ if(again)Object.assign(P,{xp:0,done:[],w:{},said:[],cur:null});
+ if(!names.includes(name))put('eawNames',[...names,name]);save();hud();panel();
+ const c=P.cur;if(c&&M[c.mi]&&M[c.mi].s[c.si]){mi=c.mi;si=c.si;step=M[mi].s[si];$('go').style.display='none';ask(`Welcome back, ${name}!`)}
+ else{$('go').style.display='';mom_('Press play to start.',`Hello, ${name}!`)}}
+function welcome(){panel('<h2>Ai đang chơi?</h2><div id="kids"></div><p><input id="nm" maxlength="12" placeholder="Tên ở nhà của bé"> <button id="ok">▶ Vào chơi</button></p>');
+ const btn=(row,label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b)};
+ for(const n of get('eawNames')||[]){const row=document.createElement('p');btn(row,'▶ '+n+': chơi tiếp',()=>enter(n));
+  btn(row,'🔄 Chơi lại',()=>{if(row.dataset.sure)return enter(n,true);row.dataset.sure=1;row.lastChild.textContent='Bấm lần nữa để xóa'});$('kids').append(row)}
+ $('ok').onclick=()=>{const n=$('nm').value.replace(/[<>&"'`\\]/g,'').trim();if(n)enter(n)}}
+welcome();
 setInterval(()=>{if(!document.hidden&&step){P.sec+=5;save()}},5000);hud();
 </script></body></html>
