@@ -116,7 +116,7 @@ function next(praise){P.xp+=10;
  hud();save()}
 function finish(praise){step=null;hint();$('ch').innerHTML='';mom_('You did it! You are a great helper. 🎉',praise);$('go').style.display='';$('go').textContent='▶ Next';hud();save()}
 const norm=t=>t.toLowerCase().replace(/i'm/g,'i am').replace(/it's/g,'it is').replace(/[^a-z0-9 ]/g,' ').trim();
-function help(){if(!step)return;hint(step.h);if(step.item){mom_(`Look for the picture. Tap the ${step.item}, then bring it to me.`);$('ch').innerHTML='';const n=step.item;held==step.n?walkBtn('👩 Give to Mom',mom.position,give):walkBtn('👣 '+W[n],sprites.find(o=>o.name==n).position,()=>tap(n))}else{choices();speak('You can say: '+step.m)}}
+function help(){if(!step)return;if($('ch').children.length){$('ch').innerHTML='';if(!review)hint();return}hint(step.h);if(step.item){mom_(`Look for the picture. Tap the ${step.item}, then bring it to me.`);$('ch').innerHTML='';const n=step.item;held==step.n?walkBtn('👩 Give to Mom',mom.position,give):walkBtn('👣 '+W[n],sprites.find(o=>o.name==n).position,()=>tap(n))}else{choices();speak('You can say: '+step.m)}}
 let busy=false,chat=[];
 async function answer(text,picked){const t=norm(text);if(!t||!step||busy)return;
  if(picked||/\b(again|pardon|repeat|don t know)\b|^help( me)?$/.test(t))return scripted(text,picked);
