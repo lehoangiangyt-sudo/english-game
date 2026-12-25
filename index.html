@@ -103,7 +103,7 @@ function mom_(t,praise){last=t;const all=(praise?praise+' ':'')+t;$('say').textC
 let mi=-1,si=0,step=null,held=0,carry=0,tries=0,recast=false,review=null;
 const hint=h=>{$('hint').textContent=h||'';$('hint').style.display=h?'block':'none'};
 function choices(){$('ch').innerHTML='';if(!step||!step.m)return;const a=[[step.h,step.m],['👋','Goodbye.'],['🐶','It is a dog.']].sort(()=>Math.random()-.5);for(const[e,t]of a){const b=document.createElement('button');b.textContent=e+' '+t;b.onclick=()=>answer(t,true);$('ch').append(b)}}
-function ask(praise){tries=held=carry=0;recast=false;hint();$('ch').innerHTML='';mom_(step.q,praise);step.item?0:choices()}
+function ask(praise){tries=held=carry=0;recast=false;hint();$('ch').innerHTML='';mom_(step.q,praise)}
 function start(i){mi=i;si=0;review=null;step=M[i].s[0];$('go').style.display='none';ask(`${M[i].t}!`)}
 function next(praise){P.xp+=10;
  if(review){review=null;return finish(praise)}
@@ -127,7 +127,7 @@ async function answer(text,picked){const t=norm(text);if(!t||!step||busy)return;
   chat.push('Child: '+text,'Mom: '+j.say);warn('');
   P.said.push(text);P.said=P.said.slice(-40);
   if(j.accepted&&!s.item){mark(s.m,true);next(j.say)}
-  else{if(!s.item){tries++;if(tries>1){hint(s.h);choices()}}mom_(j.say)}}
+  else{if(!s.item){tries++;}mom_(j.say)}}
  catch(e){warn('Chưa kết nối AI, Mẹ đang dùng câu có sẵn.');if(step===s)scripted(text,picked)}
  finally{busy=false}}
 function scripted(text,picked){const t=norm(text);if(!t||!step)return;
@@ -139,7 +139,7 @@ function scripted(text,picked){const t=norm(text);if(!t||!step)return;
   P.said.includes(text)||P.said.push(text);P.said=P.said.slice(-40);mark(step.m,true);
   if(!full&&!recast&&!picked&&P.lv>1){recast=true;return mom_(`Can you say: "${step.m}"`,'Very good!')}
   next(P.lv>1&&full?'Excellent, a full sentence!':'Great!')}
- else{mark(step.m,false);tries++;hint(step.h);if(tries>1)choices();mom_(tries>1?`You can say: "${step.m}"`:step.q,`I heard "${text}". Nice try!`)}}
+ else{mark(step.m,false);tries++;mom_(tries>1?`Press the light bulb for help. ${step.q}`:step.q,`I heard "${text}". Nice try!`)}}
 function tap(n){if(!step||!step.item)return speak(n);
  speak(n);if(n!==step.item){mark(step.item,false);hint(step.h);return $('say').textContent=`${W[n]} This is "${n}". 👩 ${step.q}`}
  if(held<step.n){held++;carry=1}$('say').textContent=`🎒 ${W[n].repeat(held)} ${held}/${step.n}`+(held==step.n?'  Bring it to Mom!':'  Tap again!');$('ch').innerHTML='';held==step.n?walkBtn('👩 Give to Mom',mom.position,give):walkBtn('👣 '+W[n],sprites.find(o=>o.name==n).position,()=>tap(n))}
@@ -164,8 +164,7 @@ R.setAnimationLoop(now=>{const d=Math.min((now-t0)/1000,.05);t0=now;
 
 // UI
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const choices_=()=>choices();
-const noMic=()=>{choices();$('say').textContent='🎤 Mic chưa dùng được. Chọn hình hoặc gõ câu trả lời. 👩 '+last};
+const noMic=()=>{$('say').textContent='🎤 Mic chưa dùng được. Bấm 💡 hoặc gõ câu trả lời. 👩 '+last};
 let rec=null;
 const WHY={'not-allowed':'Micro đang bị chặn. Bấm biểu tượng cạnh thanh địa chỉ, cho phép Microphone rồi tải lại trang.',
  'service-not-allowed':'Trình duyệt không cho nhận giọng nói. Hãy dùng Chrome hoặc Edge.',
@@ -186,7 +185,7 @@ $('mic').onclick=()=>{
   r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(e){}
   const ok=heard.find(t=>step&&step.k&&new RegExp(`\\b(${step.k})`).test(norm(t)));
   if(ok||best)return answer(ok||best);
-  choices_();warn((WHY[err]||'Máy không nghe được.')+' Cách khác: chạm ô chữ, bấm 🎤 trên bàn phím tiếng Anh, nói, rồi bấm Gửi.')};
+  warn((WHY[err]||'Máy không nghe được.')+' Cách khác: chạm ô chữ, bấm 🎤 trên bàn phím tiếng Anh, nói, rồi bấm Gửi.')};
  r.onerror=e=>{err=e.error;done()};r.onend=done;
  try{r.start();rec={end(){try{r.stop()}catch(e){}setTimeout(done,700)}};timer=setTimeout(done,9000);$('mic').textContent='👂 Listening… (bấm để xong)'}
  catch(e){err=e.name;done()}};
